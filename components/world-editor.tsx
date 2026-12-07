@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -48,7 +48,6 @@ export default function WorldEditor(){
   const addObject=(type:Primitive)=>{const n=objects.filter(o=>o.type===type).length+1;const item:WorldObject={id:uid(),name:`${type[0].toUpperCase()+type.slice(1)} ${n}`,type,position:[(Math.random()-.5)*3,1,(Math.random()-.5)*3],rotation:[0,0,0],scale:[1,1,1],color:type==="sphere"?"#57d7d0":"#4b8cff",visible:true};setObjects(p=>[...p,item]);setSelectedId(item.id);};
   const save=()=>{try{const raw=localStorage.getItem("eizora-world-projects");const all=raw?JSON.parse(raw) as Record<string,unknown>:{};all[worldName]={objects,updatedAt:new Date().toISOString()};localStorage.setItem("eizora-world-projects",JSON.stringify(all));setSaved(true);setTimeout(()=>setSaved(false),1800);}catch{alert("Could not save this project in local storage.");}};
   const load=()=>{const raw=localStorage.getItem("eizora-world-projects");const all=raw?JSON.parse(raw) as Record<string,{objects:WorldObject[]}>:{};const names=Object.keys(all);if(!names.length){alert("No saved worlds yet. Save this world first.");return;}const chosen=prompt("Enter a saved world name:\n"+names.join("\n"),names[0]);if(chosen&&all[chosen]){setWorldName(chosen);setObjects(all[chosen].objects);setSelectedId(all[chosen].objects[0]?.id??null);}};
-  useEffect(()=>{try{const raw=localStorage.getItem("eizora-world-projects");}catch{}},[]);
   const exportWorld=()=>{const blob=new Blob([JSON.stringify({format:"eizora-world",version:1,name:worldName,objects},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`${worldName.toLowerCase().replace(/[^a-z0-9]+/g,"-")||"world"}.eizora-world.json`;a.click();URL.revokeObjectURL(url);};
   const patchSelected=(patch:Partial<WorldObject>)=>{if(selected)updateObject({...selected,...patch});};
   const patchVector=(key:"position"|"rotation"|"scale",index:number,value:number)=>{if(!selected)return;const vector=[...selected[key]] as [number,number,number];vector[index]=value;patchSelected({[key]:vector});};
