@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense, useCallback, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Environment, Grid, OrbitControls, TransformControls } from "@react-three/drei";
 import * as THREE from "three";
-import { Box, Circle, Cone, Cylinder, Download, Eye, EyeOff, FolderOpen, Globe2, Layers3, Move, Plus, RotateCw, Save, Scan, Scaling, Settings2, Sparkles, Trash2 } from "lucide-react";
+import { Box, Circle, Cone, Cylinder, Download, Eye, EyeOff, FolderOpen, Globe2, Layers3, Move, Mountain, RotateCw, Save, Scan, Scaling, Settings2, Sparkles, Trash2 } from "lucide-react";
 
-type Primitive = "box" | "sphere" | "cylinder" | "cone" | "torus";
+type Primitive = "box" | "sphere" | "cylinder" | "cone" | "torus" | "terrain";
 type WorldObject = { id: string; name: string; type: Primitive; position: [number,number,number]; rotation: [number,number,number]; scale: [number,number,number]; color: string; visible: boolean };
 type TransformMode = "translate" | "rotate" | "scale";
 const starter: WorldObject[] = [
@@ -15,12 +15,12 @@ const starter: WorldObject[] = [
   {id:"sphere-1",name:"Orb",type:"sphere",position:[2.3,.8,-1.2],rotation:[0,0,0],scale:[.8,.8,.8],color:"#54d6d0",visible:true},
 ];
 const presets: {type:Primitive;label:string;icon:typeof Box}[] = [
-  {type:"box",label:"Cube",icon:Box},{type:"sphere",label:"Sphere",icon:Circle},{type:"cylinder",label:"Cylinder",icon:Cylinder},{type:"cone",label:"Cone",icon:Cone},
+  {type:"box",label:"Cube",icon:Box},{type:"sphere",label:"Sphere",icon:Circle},{type:"cylinder",label:"Cylinder",icon:Cylinder},{type:"cone",label:"Cone",icon:Cone},{type:"terrain",label:"Terrain",icon:Mountain},
 ];
 const uid=()=>Math.random().toString(36).slice(2,9);
-function MeshShape({item,selected,onSelect,onChange,mode}:{item:WorldObject;selected:boolean;onSelect:()=>void;onChange:(next:WorldObject)=>void;mode:TransformMode}){
+function TerrainGeometry(){\n  const geometry=useMemo(()=>{\n    const geo=new THREE.PlaneGeometry(12,12,64,64);\n    geo.rotateX(-Math.PI/2);\n    const positions=geo.attributes.position as THREE.BufferAttribute;\n    for(let i=0;i<positions.count;i++){\n      const x=positions.getX(i), z=positions.getZ(i);\n      const edge=Math.min(1,Math.max(0,(6-Math.max(Math.abs(x),Math.abs(z)))/1.5));\n      const hills=(Math.sin(x*.72)*Math.cos(z*.58)*.72+Math.sin((x+z)*.38)*.42+Math.cos(z*1.15-x*.22)*.18);\n      positions.setY(i,hills*edge);\n    }\n    positions.needsUpdate=true; geo.computeVertexNormals(); return geo;\n  },[]);\n  return <primitive object={geometry} attach="geometry"/>;\n}\nfunction MeshShape({item,selected,onSelect,onChange,mode}:{item:WorldObject;selected:boolean;onSelect:()=>void;onChange:(next:WorldObject)=>void;mode:TransformMode}){
   const mesh=useRef<THREE.Mesh>(null);
-  const geometry= item.type==="sphere" ? <sphereGeometry args={[.7,32,24]}/> : item.type==="cylinder" ? <cylinderGeometry args={[.65,.65,1.2,32]}/> : item.type==="cone" ? <coneGeometry args={[.7,1.3,32]}/> : item.type==="torus" ? <torusGeometry args={[.58,.2,16,48]}/> : <boxGeometry args={[1,1,1]}/>;
+  const geometry= item.type==="terrain" ? <TerrainGeometry/> : item.type==="sphere" ? <sphereGeometry args={[.7,32,24]}/> : item.type==="cylinder" ? <cylinderGeometry args={[.65,.65,1.2,32]}/> : item.type==="cone" ? <coneGeometry args={[.7,1.3,32]}/> : item.type==="torus" ? <torusGeometry args={[.58,.2,16,48]}/> : <boxGeometry args={[1,1,1]}/>;
   const content=<mesh ref={mesh} position={item.position} rotation={item.rotation} scale={item.scale} visible={item.visible} castShadow receiveShadow onClick={e=>{e.stopPropagation();onSelect();}}>
     {geometry}<meshStandardMaterial color={item.color} roughness={.48} metalness={.12} />
   </mesh>;
@@ -45,7 +45,7 @@ export default function WorldEditor(){
   const [saved,setSaved]=useState(false);
   const selected=objects.find(o=>o.id===selectedId)??null;
   const updateObject=useCallback((next:WorldObject)=>setObjects(prev=>prev.map(o=>o.id===next.id?next:o)),[]);
-  const addObject=(type:Primitive)=>{const n=objects.filter(o=>o.type===type).length+1;const item:WorldObject={id:uid(),name:`${type[0].toUpperCase()+type.slice(1)} ${n}`,type,position:[(Math.random()-.5)*3,1,(Math.random()-.5)*3],rotation:[0,0,0],scale:[1,1,1],color:type==="sphere"?"#57d7d0":"#4b8cff",visible:true};setObjects(p=>[...p,item]);setSelectedId(item.id);};
+  const addObject=(type:Primitive)=>{const n=objects.filter(o=>o.type===type).length+1;const item:WorldObject={id:uid(),name:type==="terrain"?"Rolling Terrain":`${type[0].toUpperCase()+type.slice(1)} ${n}`,type,position:type==="terrain"?[0,0,0]:[(Math.random()-.5)*3,1,(Math.random()-.5)*3],rotation:[0,0,0],scale:[1,1,1],color:type==="sphere"?"#57d7d0":type==="terrain"?"#648b55":"#4b8cff",visible:true};setObjects(p=>[...p,item]);setSelectedId(item.id);};
   const save=()=>{try{const raw=localStorage.getItem("eizora-world-projects");const all=raw?JSON.parse(raw) as Record<string,unknown>:{};all[worldName]={objects,updatedAt:new Date().toISOString()};localStorage.setItem("eizora-world-projects",JSON.stringify(all));setSaved(true);setTimeout(()=>setSaved(false),1800);}catch{alert("Could not save this project in local storage.");}};
   const load=()=>{const raw=localStorage.getItem("eizora-world-projects");const all=raw?JSON.parse(raw) as Record<string,{objects:WorldObject[]}>:{};const names=Object.keys(all);if(!names.length){alert("No saved worlds yet. Save this world first.");return;}const chosen=prompt("Enter a saved world name:\n"+names.join("\n"),names[0]);if(chosen&&all[chosen]){setWorldName(chosen);setObjects(all[chosen].objects);setSelectedId(all[chosen].objects[0]?.id??null);}};
   const exportWorld=()=>{const blob=new Blob([JSON.stringify({format:"eizora-world",version:1,name:worldName,objects},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`${worldName.toLowerCase().replace(/[^a-z0-9]+/g,"-")||"world"}.eizora-world.json`;a.click();URL.revokeObjectURL(url);};
