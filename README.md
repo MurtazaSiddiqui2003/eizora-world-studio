@@ -6,7 +6,7 @@ A browser-based 3D world creation environment by Eizora Labs.
 
 - Realtime 3D viewport powered by React Three Fiber and Three.js
 - Orbit, pan, and zoom camera controls
-- Primitive object creation: cube, sphere, cylinder, cone, and torus
+- Primitive object creation: cube, sphere, cylinder, and cone
 - Procedural rolling terrain generation with a subdivided, shaded landscape mesh
 - Scene hierarchy and object selection
 - Move, rotate, and scale gizmos
