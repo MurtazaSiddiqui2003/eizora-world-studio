@@ -6,7 +6,8 @@ A browser-based 3D world creation environment by Eizora Labs.
 
 - Realtime 3D viewport powered by React Three Fiber and Three.js
 - Orbit, pan, and zoom camera controls
-- Primitive object creation: cube, sphere, cylinder, and cone
+- Primitive object creation: cube, sphere, cylinder, cone, and torus
+- Procedural rolling terrain generation with a subdivided, shaded landscape mesh
 - Scene hierarchy and object selection
 - Move, rotate, and scale gizmos
 - Inspector for names, transforms, and surface colors
@@ -24,6 +25,6 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Project direction
 
-World Studio is being developed in milestones. The foundation establishes scene editing and local project workflows. Future milestones will expand terrain, materials, environment design, asset importing, interaction logic, exploration, and publishing.
+World Studio is being developed in milestones. The foundation establishes scene editing and local project workflows. The terrain milestone has begun with procedural landscape generation. Future milestones will expand terrain sculpting, water, vegetation, materials, environment design, asset importing, interaction logic, exploration, and publishing.
 
 All current project data stays in the browser unless the user exports it.
