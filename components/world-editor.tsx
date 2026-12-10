@@ -18,7 +18,24 @@ const presets: {type:Primitive;label:string;icon:typeof Box}[] = [
   {type:"box",label:"Cube",icon:Box},{type:"sphere",label:"Sphere",icon:Circle},{type:"cylinder",label:"Cylinder",icon:Cylinder},{type:"cone",label:"Cone",icon:Cone},{type:"terrain",label:"Terrain",icon:Mountain},
 ];
 const uid=()=>Math.random().toString(36).slice(2,9);
-function TerrainGeometry(){\n  const geometry=useMemo(()=>{\n    const geo=new THREE.PlaneGeometry(12,12,64,64);\n    geo.rotateX(-Math.PI/2);\n    const positions=geo.attributes.position as THREE.BufferAttribute;\n    for(let i=0;i<positions.count;i++){\n      const x=positions.getX(i), z=positions.getZ(i);\n      const edge=Math.min(1,Math.max(0,(6-Math.max(Math.abs(x),Math.abs(z)))/1.5));\n      const hills=(Math.sin(x*.72)*Math.cos(z*.58)*.72+Math.sin((x+z)*.38)*.42+Math.cos(z*1.15-x*.22)*.18);\n      positions.setY(i,hills*edge);\n    }\n    positions.needsUpdate=true; geo.computeVertexNormals(); return geo;\n  },[]);\n  return <primitive object={geometry} attach="geometry"/>;\n}\nfunction MeshShape({item,selected,onSelect,onChange,mode}:{item:WorldObject;selected:boolean;onSelect:()=>void;onChange:(next:WorldObject)=>void;mode:TransformMode}){
+function TerrainGeometry(){
+  const geometry=useMemo(()=>{
+    const geo=new THREE.PlaneGeometry(12,12,64,64);
+    geo.rotateX(-Math.PI/2);
+    const positions=geo.attributes.position as THREE.BufferAttribute;
+    for(let i=0;i<positions.count;i++){
+      const x=positions.getX(i), z=positions.getZ(i);
+      const edge=Math.min(1,Math.max(0,(6-Math.max(Math.abs(x),Math.abs(z)))/1.5));
+      const hills=(Math.sin(x*.72)*Math.cos(z*.58)*.72+Math.sin((x+z)*.38)*.42+Math.cos(z*1.15-x*.22)*.18);
+      positions.setY(i,hills*edge);
+    }
+    positions.needsUpdate=true;
+    geo.computeVertexNormals();
+    return geo;
+  },[]);
+  return <primitive object={geometry} attach="geometry"/>;
+}
+function MeshShape({item,selected,onSelect,onChange,mode}:{item:WorldObject;selected:boolean;onSelect:()=>void;onChange:(next:WorldObject)=>void;mode:TransformMode}){
   const mesh=useRef<THREE.Mesh>(null);
   const geometry= item.type==="terrain" ? <TerrainGeometry/> : item.type==="sphere" ? <sphereGeometry args={[.7,32,24]}/> : item.type==="cylinder" ? <cylinderGeometry args={[.65,.65,1.2,32]}/> : item.type==="cone" ? <coneGeometry args={[.7,1.3,32]}/> : item.type==="torus" ? <torusGeometry args={[.58,.2,16,48]}/> : <boxGeometry args={[1,1,1]}/>;
   const content=<mesh ref={mesh} position={item.position} rotation={item.rotation} scale={item.scale} visible={item.visible} castShadow receiveShadow onClick={e=>{e.stopPropagation();onSelect();}}>
